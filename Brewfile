@@ -1,89 +1,80 @@
+# What belongs on this Mac. `dot` installs what is missing and lists what is
+# installed but not mentioned here. It never uninstalls anything.
+#
+# Careful: `brew bundle cleanup --force` uninstalls everything not listed here.
+
 cask_args appdir: '/Applications'
 
-# Taps
-# tap 'homebrew/bundle' # Homebrew bundle support
-
-# Command-line tools
-# brew 'cloudflared'        # Cloudflare tunnel client
-# brew 'docker'              # docker dont keep both the cli and desktop version at the same time
-brew 'ffmpeg'              # Multimedia framework for video/audio processing
-brew 'languagetool'        # Grammar and spell checker
+# Shell & system
+brew 'aria2'               # Download utility
+brew 'duti'                # Set default apps for file types
+brew 'iperf3'              # Network speed tests
 brew 'mas'                 # macOS App Store CLI
-# brew 'neovim'              # Modern Vim-based text editor
-# brew 'node'                # Installs node and expo tools
-brew 'pandoc'              # Universal document converter
-# brew 'postgresql@14'       # PostgreSQL database system
-brew 'python'              # Python programming language
-brew 'r'                   # R programming language for statistics
-# brew 'redis'              # In-memory database
-# brew 'ruby-build'          # Ruby version management tool
-# brew 'spaceman-diff'      # Git diff viewer
-# brew 'supabase'            # supabase cli
-# brew 'spark'               # Visualization tool for shell
-# brew 'tailscale'          # VPN service (app version preferred)
+brew 'pinentry-mac'        # Passphrase dialog for GPG
 brew 'wget'                # Command-line file downloader
-brew 'yt-dlp'              # YouTube and media downloader
-# brew 'imagemagick'        # Image manipulation software
-brew 'xcodes'              # xcode tooling
-# Productivity applications
-# cask '1password'            # Password manager
-# cask 'airtable'            # Database/spreadsheet hybrid
-cask 'alfred'               # Productivity launcher
-# cask 'arq'                 # Backup solution
-# cask 'dropzone'            # Drag-and-drop automation tool
-cask 'github'               # Github Desktop interface
-cask 'google-drive'         # Cloud storage
-# cask 'notion-calendar'     # Notion-integrated calendar
+
+# Development
+brew 'arduino-cli'         # Arduino from the command line
+brew 'cmake'               # Build system
+brew 'composer'            # PHP package manager (brings php)
+brew 'gh'                  # GitHub CLI (also the git credential helper)
+brew 'git'
+brew 'openjdk'             # Java
+brew 'pipx'                # Isolated Python command-line tools
+brew 'python'              # Python programming language
+brew 'uv'                  # Python package and tool manager
+brew 'xcodes'              # Xcode version management
+
+# Homelab & infrastructure
+brew 'ansible'
+brew 'hudochenkov/sshpass/sshpass' # SSH password logins for ansible
+brew 'kubernetes-cli'      # kubectl
+brew 'terraform'
+
+# Data, science & writing
+brew 'gdal'                # Geodata formats
+brew 'graphviz'            # Graph drawing
+brew 'gsl'                 # GNU Scientific Library
+brew 'languagetool'        # Grammar and spell checker
+brew 'ollama'              # Local language models
+brew 'pandoc'              # Universal document converter
+brew 'r'                   # R programming language for statistics
+brew 'udunits'             # Unit conversion (needed by R packages)
+
+# Media
+brew 'assimp'              # 3D model import/export
+brew 'ffmpeg'              # Video/audio processing
+brew 'opus-tools'          # Opus audio encoder
+brew 'pngquant'            # PNG compression
+uv 'yt-dlp'                # YouTube and media downloader
+
+# Productivity apps
+cask '1password-cli'        # op
 cask 'mathpix-snipping-tool' # Convert images of equations into LaTeX
-cask 'proton-pass'          # Proton pass GUI
-cask 'proton-mail-bridge'   # Securely connecting mail clients to proton mail
-cask 'quarto'               # Publishing system for documents and notebooks
-cask 'rectangle'            # Window management
+cask 'proton-mail-bridge'   # Connects mail clients to Proton Mail
+cask 'proton-pass'          # Password manager
 cask 'zotero'               # Reference manager
 
-# Development tools
-# cask 'android-platform-tools' # ADB & fastboot for Android
-# cask 'android-studio'       # Android development
-cask 'cursor'               # AI-powered code editor
-# cask 'docker'               # Docker desktop
-# cask 'expo-orbit'           # Development tool for Expo projects
-cask 'ghostty'              # Fast terminal emulator
-# cask 'intellij-idea'         # JetBrains IDE for Java
-# cask 'jetbrains-toolbox'     # JetBrains tool manager
-# cask 'raycast'               # Spotlight alternative with extensions
-cask 'rstudio'              # IDE for R programming
-# cask 'warp'                  # Modern terminal emulator
-# cask 'visual-studio-code'   # Popular code editor
-# cask 'zed'                   # Developer-focused text editor
-
-# Media & entertainment applications
-# cask 'diffusionbee'        # AI image generation tool
-cask 'mactex'               # TeX distribution for macOS
-# cask 'musescore'            # Music notation software
-# cask 'plex'                 # Media server
-# cask 'sonos'               # Controller for Sonos speakers
-cask 'spotify'              # Music Streaming Service
-# cask 'steam'                # Game library
-cask 'vlc'                  # Media player
-
-# Browsers & communication
-# cask 'arc'                 # Chromium-based browser
-cask 'google-chrome'        # Web browser
-# cask 'firefox'             # Open-source web browser
-# cask 'messenger'           # Facebook Messenger app
-cask 'whatsapp'             # Messaging application
-# cask 'zen-browser'          # Privacy-focused browser
-# cask 'zoom'                 # Video conferencing
-
-# System & utilities
-# cask 'caffeine'             # Prevents macOS from sleeping
-# cask 'jordanbaird-ice'      # Menu Bar setting
-cask 'bartender'            # Menu Bar organisation
+# Development & writing apps
+cask 'android-platform-tools' # ADB & fastboot
+cask 'ghostty'              # Terminal emulator
+cask 'github'               # GitHub Desktop
+cask 'grok-build-app'       # Cursor (Homebrew renamed the cask)
+cask 'mactex'               # TeX distribution
+cask 'quarto'               # Publishing system for documents and notebooks
+cask 'rstudio'              # IDE for R
+cask 'temurin@21'           # Java 21, used as JAVA_HOME
 cask 'termius'              # SSH client
-cask 'transmission'         # BitTorrent client
-cask 'logi-options+'
-cask 'unnaturalscrollwheels'
 
-# Adobe products
-# cask 'adobe-acrobat-pro'    # PDF reader and editor
-# cask 'adobe-creative-cloud' # Adobe suite manager
+# Browsers & media apps
+cask 'google-chrome'
+cask 'spotify'
+cask 'vlc'
+
+# System utilities
+cask 'bartender'            # Menu bar organisation
+cask 'logi-options+'        # Logitech devices
+cask 'rectangle'            # Window management
+cask 'scroll-reverser'      # Separate scroll direction for mouse and trackpad
+
+# Mac App Store apps are listed in AppStore/install.sh

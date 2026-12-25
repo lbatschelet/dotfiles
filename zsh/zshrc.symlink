@@ -1,13 +1,8 @@
-# Enable Powerlevel10k instant prompt
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
 # Shortcut to this dotfiles path
 export ZSH=$HOME/.dotfiles
 
 # Your project folder
-export PROJECTS=~/Code
+export PROJECTS=~/Documents/GitHub
 
 # Stash environment variables
 if [[ -a ~/.localrc ]]; then
@@ -47,41 +42,22 @@ zle -N down-line-or-beginning-search
 bindkey "^[[A" up-line-or-beginning-search
 bindkey "^[[B" down-line-or-beginning-search
 
-# Powerlevel10k theme
-source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-
 # NVM setup
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
-# Node.js path
-export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+# pipx, uv tools and claude
+export PATH="$PATH:$HOME/.local/bin"
 
-# Android SDK setup
-export ANDROID_HOME=$HOME/Library/Android/sdk
-export PATH=$PATH:$ANDROID_HOME/emulator
-export PATH=$PATH:$ANDROID_HOME/platform-tools
+# Java: JAVA_HOME is the temurin cask, `java` is Homebrew's openjdk
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
 
-# pipx
-export PATH="$PATH:/Users/luba/.local/bin"
-
-# Quarto
-export QUARTO_PYTHON=~/.quarto-env/bin/python
-
-# Deactivate automatic venv activation (was overriding asdf!)
-# source ~/.venvs/global/bin/activate
-
-# Docker CLI completions
-fpath=(/Users/luba/.docker/completions $fpath)
-autoload -Uz compinit
-compinit
-
-# Java (set once)
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-export PATH="$JAVA_HOME/bin:$PATH"
-
-# asdf setup (only once, clean)
-export PATH="$HOME/.asdf/shims:$HOME/.asdf/bin:$PATH"
-. "$(brew --prefix asdf)/libexec/asdf.sh"
+# pnpm
+export PNPM_HOME="$HOME/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end

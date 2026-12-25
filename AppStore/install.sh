@@ -21,6 +21,7 @@ APPS=(
     # "462062816   PowerPoint"
     # "823766827   OneDrive"
     "1355679052  Dropover"
+    "310633997   WhatsApp"
     "497799835   Xcode"
 )
 

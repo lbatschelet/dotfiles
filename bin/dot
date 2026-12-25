@@ -1,65 +1,207 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # dot
 #
-# `dot` handles installation, updates, things like that. Run it periodically
-# to make sure you're on the latest and greatest.
+# `dot` keeps this Mac in line with the dotfiles. It first shows what would
+# change, then asks before each step. Every run is logged.
 
-set -e
+set -eo pipefail
 
-parentDirectory="$(cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd -P)"
-dotfilesDirectory="$(cd "$( dirname "$parentDirectory" )" && pwd -P)"
+export ZSH="$HOME/.dotfiles"
+export HOMEBREW_NO_AUTO_UPDATE=1   # `dot` runs `brew update` itself
+export HOMEBREW_NO_ASK=1           # `dot` asks itself
+export HOMEBREW_NO_ENV_HINTS=1
 
-displayUsageAndExit() {
-	echo "dot -- dotfiles management"
-	echo ""
-	echo "Usage: dot [options]"
-	echo ""
-	echo "Options:"
-	echo "  -e, --edit    Open dotfiles directory for editing"
-	echo "  -h, --help    Show this help message and exit"
-	exit
+LOG_DIR="$HOME/Library/Logs/dot"
+
+# Casks that `dot` never upgrades:
+#   whatsapp        the installed app comes from the App Store
+#   grok-build-app  the old cursor cask; an upgrade may replace Cursor.app with
+#                   Grok Build.app. Cursor updates itself.
+SKIP_CASKS="whatsapp grok-build-app cursor"
+
+DRY_RUN=false
+
+usage() {
+	cat <<USAGE
+dot -- dotfiles management
+
+Usage: dot [options]
+
+Options:
+  -n, --dry-run  Only show what would change
+  -e, --edit     Open dotfiles directory for editing
+  -h, --help     Show this help message and exit
+
+Logs: $LOG_DIR
+USAGE
 }
 
-while test $# -gt 0; do
-	case "$1" in
-		"-h"|"--help")
-			displayUsageAndExit
-			;;
-		"-e"|"--edit")
-			exec "$EDITOR" "$dotfilesDirectory"
-			exit
-			;;
-		*)
-			echo "Invalid option: $1"
-			displayUsageAndExit
-			;;
+title() { printf '\n› %s\n' "$*"; }
+indent() { sed 's/^/  /'; }
+
+# Asks on the terminal, so it also works while output is piped to the log.
+# Anything but y/j means no, and so does having no terminal.
+confirm() {
+	local answer=""
+	if ! { : >/dev/tty; } 2>/dev/null; then
+		echo "$1 -> no (no terminal)"
+		return 1
+	fi
+	sleep 0.2 # let the log pipe print what comes before the question
+	printf '\n%s [y/N] ' "$1" >/dev/tty
+	read -r answer </dev/tty || true
+	case "$answer" in
+		[yYjJ]*) echo "$1 -> yes"; return 0 ;;
+		*) echo "$1 -> no"; return 1 ;;
 	esac
-	shift
-done
+}
 
-export ZSH=$HOME/.dotfiles
+# Prints each setting in macos/set-defaults.sh whose current value differs.
+# Only the `defaults write` lines are evaluated, with `defaults` replaced by a
+# function that compares instead of writing.
+changed_defaults() (
+	defaults() {
+		local domain="$2" key="$3" value="${*: -1}" current
+		[ "$domain" = "-g" ] && domain=NSGlobalDomain
+		case "$value" in true) value=1 ;; false) value=0 ;; esac
+		current=$(command defaults read "${domain%.plist}" "$key" 2>/dev/null) || current="(not set)"
+		# macOS stores 0.2 as 0.2000000029802322
+		case "$value" in *.*) current=$(awk -v n="$current" 'BEGIN { print (n ~ /^[0-9.]+$/) ? n + 0 : n }') ;; esac
+		[ "$current" = "$value" ] || echo "$domain $key: $current -> $value"
+	}
+	eval "$(grep '^defaults write ' "$ZSH/macos/set-defaults.sh")"
+)
 
-# Update dotfiles themselves
-echo "› git pull"
-git -C $ZSH pull
+outdated_casks() {
+	local cask
+	for cask in $(brew outdated --cask --quiet); do
+		case " $SKIP_CASKS " in
+			*" $cask "*) ;;
+			*) echo "$cask" ;;
+		esac
+	done
+}
 
-# Set macOS defaults
-$ZSH/macos/set-defaults.sh
+missing_app_store_apps() {
+	local installed line
+	command -v mas >/dev/null || { echo "(mas is not installed yet)"; return 0; }
+	installed=$(mas list | awk '{print $1}')
+	sed -nE 's/^ *"([0-9]+) +([^"]+)".*/\1 \2/p' "$ZSH/AppStore/install.sh" |
+		while read -r line; do
+			grep -qx "${line%% *}" <<<"$installed" || echo "$line"
+		done
+}
 
-# Set macOS hostname
-$ZSH/macos/set-hostname.sh
+# Installed on purpose, but not in the Brewfile. Information only.
+not_in_brewfile() {
+	comm -23 <(brew leaves --installed-on-request | sort -u) \
+		<(brew bundle list --formula --file="$ZSH/Brewfile" 2>/dev/null | sort -u)
+	comm -23 <(brew list --cask | sort -u) \
+		<(brew bundle list --cask --file="$ZSH/Brewfile" 2>/dev/null | sort -u) |
+		sed 's/$/ (cask)/'
+}
 
-# Install homebrew
-$ZSH/homebrew/install.sh 2>&1
+# show <title> <text>
+show() {
+	title "$1"
+	if [ -n "$2" ]; then indent <<<"$2"; else echo "  nothing"; fi
+}
 
-# Upgrade homebrew
-echo "› brew update"
-brew update
+run() {
+	local settings formulae casks missing apps extra
 
-echo "› brew upgrade"
-brew upgrade
+	title "Dotfiles"
+	if $DRY_RUN; then
+		git -C "$ZSH" status --short --branch
+	else
+		git -C "$ZSH" pull --ff-only || echo "  git pull failed, continuing with the local version"
+	fi
 
-# Install software
-echo "› script/install"
-$ZSH/script/install
+	if ! command -v brew >/dev/null; then
+		if $DRY_RUN; then
+			echo "Homebrew is not installed."
+			return 0
+		fi
+		confirm "Install Homebrew?" || return 0
+		"$ZSH/homebrew/install.sh"
+		eval "$(/opt/homebrew/bin/brew shellenv)"
+	fi
+
+	if ! $DRY_RUN; then
+		title "brew update"
+		brew update
+	fi
+
+	settings=$(changed_defaults)
+	formulae=$(brew outdated --formula --verbose)
+	casks=$(outdated_casks)
+	missing=$(brew bundle check --verbose --no-upgrade --file="$ZSH/Brewfile" 2>/dev/null | grep '^→' || true)
+	apps=$(missing_app_store_apps)
+	extra=$(not_in_brewfile)
+
+	show "macOS settings that would change" "$settings"
+	show "Packages to upgrade" "$formulae"
+	show "Apps to upgrade" "$casks"
+	show "In the Brewfile but not installed" "$missing"
+	show "Missing App Store apps" "$apps"
+	show "Installed but not in the Brewfile (left alone)" "$extra"
+
+	if $DRY_RUN; then
+		printf '\nDry run, nothing was changed.\n'
+		return 0
+	fi
+
+	if [ -n "$settings" ] && confirm "Apply the macOS settings?"; then
+		sh "$ZSH/macos/set-defaults.sh"
+	fi
+	sh "$ZSH/macos/set-hostname.sh"
+
+	if [ -n "$formulae" ] && confirm "Upgrade the packages?"; then
+		brew upgrade --formula
+	fi
+
+	if [ -n "$casks" ] && confirm "Upgrade the apps?"; then
+		# shellcheck disable=SC2086 # one argument per cask
+		brew upgrade --cask $casks
+	fi
+
+	if confirm "Install what is missing and run all install.sh scripts?"; then
+		"$ZSH/script/install"
+	fi
+
+	printf '\nDone.\n'
+}
+
+main() {
+	while test $# -gt 0; do
+		case "$1" in
+			-h|--help) usage; exit ;;
+			-e|--edit) exec ${EDITOR:-open} "$ZSH" ;;
+			-n|--dry-run) DRY_RUN=true ;;
+			*) echo "Invalid option: $1" >&2; usage >&2; exit 1 ;;
+		esac
+		shift
+	done
+
+	mkdir -p "$LOG_DIR"
+	local log status=0
+	log="$LOG_DIR/$(date +%Y-%m-%d_%H-%M-%S).log"
+
+	# tee -i survives Ctrl-C, so the log also records an aborted run.
+	set +e
+	(
+		set -e
+		trap 'echo; echo "Aborted."; exit 130' INT
+		echo "dot, $(date)"
+		run
+	) 2>&1 | tee -i "$log"
+	status=${PIPESTATUS[0]}
+
+	[ "$status" -eq 0 ] || echo "Stopped early (exit status $status)." | tee -a "$log"
+	echo "Log: $log"
+	exit "$status"
+}
+
+# Everything is in functions, so `git pull` can replace this file mid-run.
+main "$@"

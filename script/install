@@ -6,8 +6,9 @@ set -e
 
 cd "$(dirname $0)"/..
 
-echo "› brew bundle -verbose"
-brew bundle
+# `dot` handles upgrades, this only installs what is missing.
+echo "› brew bundle"
+brew bundle install --no-upgrade
 
 # Make sure all install.sh scripts are executable
 find . -name install.sh -exec chmod +x {} \;

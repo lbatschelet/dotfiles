@@ -61,10 +61,14 @@ Everything is configured and tweaked within `~/.dotfiles`.
 The main file you'll want to change right off the bat is `zsh/zshrc.symlink`,
 which sets up a few paths that'll be different on your particular machine.
 
-`dot` is a simple script that installs some dependencies, sets sane macOS
-defaults, and so on. Tweak this script, and occasionally run `dot` from
-time to time to keep your environment fresh and up-to-date. You can find
-this script in `bin/`.
+`dot` keeps the machine up to date. It pulls the dotfiles, shows what would
+change (macOS settings, Homebrew upgrades, missing software) and asks before
+each step. `dot --dry-run` only shows the preview. Each run is logged in
+`~/Library/Logs/dot`. You can find this script in `bin/`.
+
+Software is listed in `Brewfile`, App Store apps in `AppStore/install.sh`.
+`dot` never uninstalls anything, but lists what is installed and not in the
+`Brewfile`, so you can add or uninstall it.
 
 ## bugs
 

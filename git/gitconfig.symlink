@@ -1,4 +1,4 @@
-# Local/private config goes in the include
+# Local/private config (name, email) goes in the include
 [include]
         path = ~/.gitconfig.local
 [hub]
@@ -33,9 +33,6 @@
         default = simple
 [credential]
 	helper = osxkeychain
-[diff "spaceman-diff"]
-  command = /opt/homebrew/bin/spaceman-diff
-
 [init]
 	defaultBranch = main
 [gpg]
@@ -46,10 +43,20 @@
 	gpgsign = true
 [user]
 	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMoHh80xMcDLVC4WeHdbwez6ol8phujeGeosCXXp8QZp
-	name = Bätsch
-	email = 78535538+lbatschelet@users.noreply.github.com
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
 	required = true
+[credential "https://github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://origin.cursor.com/git"]
+	helper = 
+	helper = !~/.local/bin/origin credential-helper
+[credential "https://origin.cursor.com"]
+	helper = 
+	helper = !~/.local/bin/origin credential-helper
